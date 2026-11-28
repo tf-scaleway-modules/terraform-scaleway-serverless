@@ -32,7 +32,7 @@ context: |
   Every group is a map input that defaults to empty, so a namespace or a
   resource exists only when the caller asks for it. Secure defaults: private
   privacy (authenticated endpoints), HTTPS only, sandbox v2, no public exposure
-  without opt-in. Published on GitLab (leminnov/terraform/modules/scaleway-serverless);
+  without opt-in. Published on GitHub (tf-scaleway-modules/terraform-scaleway-serverless);
   consumers pin a git tag (?ref=vX.Y.Z). Apache-2.0. The first release is v1.0.0.
 
   Stack: HCL only. required_version >= 1.11.0 (write-only arguments).
