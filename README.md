@@ -1,7 +1,13 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tf-scaleway-modules/.github/main/profile/assets/modules/tf-scaleway-serverless-logo.png" alt="TF Scaleway Serverless" width="600">
+</p>
+
 # Scaleway Serverless Terraform Module
 
-[![Apache 2.0][apache-shield]][apache]
-[![Scaleway Provider][scaleway-badge]][scaleway-url]
+[![License: Apache 2.0][apache-shield]][apache]
+[![OpenTofu | Terraform >= 1.11][terraform-badge]][terraform-url]
+[![Scaleway provider ~> 2.93][scaleway-badge]][scaleway-url]
+[![Latest release][release-badge]][release-url]
 
 OpenTofu/Terraform module for **Scaleway Serverless**: Containers, Functions and Jobs in one small module. Every group is a map that defaults to empty, so you create only what you ask for. Defaults are private: authenticated endpoints, HTTPS only, sandbox v2, no internet endpoint unless you opt in.
 
@@ -19,7 +25,7 @@ Requirements: OpenTofu or Terraform `>= 1.11.0`, provider `scaleway/scaleway ~> 
 
 ```hcl
 module "serverless" {
-  source = "git::https://gitlab.com/leminnov/terraform/modules/scaleway-serverless.git?ref=v1.0.0"
+  source = "git::https://github.com/tf-scaleway-modules/terraform-scaleway-serverless.git?ref=v1.0.0"
 
   name = "my-app"
 
@@ -159,7 +165,21 @@ No modules.
 | <a name="output_project_id"></a> [project\_id](#output\_project\_id) | Project in which the resources were created (the project\_id input, or the provider default when null). |
 <!-- END_TF_DOCS -->
 
-[apache-shield]: https://img.shields.io/badge/License-Apache%202.0-blue.svg
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
+
+Copyright 2026 - This module is independently maintained and not affiliated with Scaleway.
+
+## Disclaimer
+
+This module is provided "as is" without warranty of any kind. Always test in non-production environments first.
+
+[apache-shield]: https://img.shields.io/badge/License-Apache%202.0-blue
 [apache]: https://opensource.org/licenses/Apache-2.0
-[scaleway-badge]: https://img.shields.io/badge/Scaleway%20Provider-%7E%3E%202.93-blueviolet
+[terraform-badge]: https://img.shields.io/badge/OpenTofu%20%7C%20Terraform-%E2%89%A5%201.11-7B42BC
+[terraform-url]: https://opentofu.org
+[scaleway-badge]: https://img.shields.io/badge/Scaleway%20provider-~%3E%202.93-4F0599
 [scaleway-url]: https://registry.terraform.io/providers/scaleway/scaleway/latest
+[release-badge]: https://img.shields.io/github/v/release/tf-scaleway-modules/terraform-scaleway-serverless?sort=semver&logo=github
+[release-url]: https://github.com/tf-scaleway-modules/terraform-scaleway-serverless/releases
