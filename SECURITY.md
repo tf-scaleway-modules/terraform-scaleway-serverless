@@ -1,5 +1,12 @@
 # Security
 
+## Reporting a vulnerability
+
+Do not open a public issue. Report it privately through
+[GitHub private vulnerability reporting](https://github.com/tf-scaleway-modules/terraform-scaleway-serverless/security/advisories/new).
+See the [organization security policy](https://github.com/tf-scaleway-modules/.github/blob/main/SECURITY.md)
+for scope and response times.
+
 ## What lands in state
 
 | Item | In state | In plan file | Mitigation |
@@ -36,4 +43,4 @@ Permission set names checked against `scw iam permission-set list` (CLI 2.66.2, 
 
 In least mode the fixture sets `smoke = false`: it creates no IAM application, policy or API key, makes no authenticated smoke call and lists no IAM objects. Those exist only in `owner` mode: an IAM application, policy and API key limited to `ContainersPrivateAccess` and `FunctionsPrivateAccess` on the project, used for the smoke call instead of the owner key, destroyed with the fixture.
 
-The CI variables `SCW_ACCESS_KEY`, `SCW_SECRET_KEY`, `SCW_DEFAULT_PROJECT_ID` (and the `_LEAST` pair) are protected, masked and scoped to the environment `scaleway-sandbox`.
+The CI secrets `SCW_ACCESS_KEY`, `SCW_SECRET_KEY`, `SCW_DEFAULT_PROJECT_ID` (and the `_LEAST` pair) belong to the GitHub environment `scaleway-sandbox`, restricted to `main` and `v*` tags.

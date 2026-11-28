@@ -1,5 +1,5 @@
 variable "suffix" {
-  description = "Run suffix (CI pipeline ID or epoch); every name is tfmod-serverless-it-<suffix>."
+  description = "Run suffix (GitHub run ID or epoch); every name is tfmod-serverless-it-<suffix>."
   type        = string
 }
 

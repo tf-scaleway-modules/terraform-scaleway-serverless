@@ -7,7 +7,7 @@
 # Environment:
 #   SCW_ACCESS_KEY, SCW_SECRET_KEY   keys of the mode (read by tofu and scw, never passed as arguments)
 #   SCW_DEFAULT_PROJECT_ID           project of the run (a sandbox project)
-#   RUN_SUFFIX                       optional, default CI_PIPELINE_ID or the epoch
+#   RUN_SUFFIX                       optional, default the epoch (the CI workflow passes the run ID)
 #
 # It plans (two random sentinels: one sent as a container secret environment
 # variable, which the provider keeps in the state, one written to Secret

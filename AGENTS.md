@@ -4,7 +4,7 @@
 OpenTofu (>= 1.11.0) and Terraform (>= 1.11.0) module: Scaleway Serverless Containers
 (namespace, containers, domains, triggers), Functions (namespace, functions, domains,
 crons, triggers) and Jobs (definitions, job triggers). Published
-on GitLab at `gitlab.com/leminnov/terraform/modules/scaleway-serverless`;
+on GitHub at `github.com/tf-scaleway-modules/terraform-scaleway-serverless`;
 consumers pin a git tag. Planning uses OpenSpec (`openspec/`; `openspec/specs/` is
 the current contract). Engineering
 standards live in the `quality`, `repository` and `terraform` OpenSpec stores, the single

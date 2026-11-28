@@ -148,26 +148,26 @@ After a successful apply, a second `plan` SHALL be empty: optional arguments are
 - **THEN** the plan reports no changes (exit code 0 with `-detailed-exitcode`)
 
 ### Requirement: Unit suite and CI
-The repository SHALL have `tests/main.tftest.hcl` (mock provider, `command = plan` only) with a rejected-input run per validation and precondition and a run per check, and CI SHALL run it on every merge request inside `validate:opentofu` (GitLab) and the OpenTofu validate job (GitHub), both listed in the release `needs`.
+The repository SHALL have `tests/main.tftest.hcl` (mock provider, `command = plan` only) with a rejected-input run per validation and precondition and a run per check, and CI SHALL run it on every pull request inside the OpenTofu validate job (GitHub Actions), listed in the release `needs`.
 
 #### Scenario: Unit job missing
-- **WHEN** the pipeline's OpenTofu job does not run `tofu test`
-- **THEN** the pipeline is non-compliant and the test is added to a job listed in `create:release` `needs`
+- **WHEN** the workflow's OpenTofu job does not run `tofu test`
+- **THEN** the workflow is non-compliant and the test is added to a job listed in the release job `needs`
 
 #### Scenario: Unit suite needs no account
 - **WHEN** `tofu test` runs without Scaleway credentials
 - **THEN** it passes using the mock provider
 
 ### Requirement: Integration suite
-`tests/integration/` SHALL hold a runnable root fixture (with `providers.tf`) and `run.sh` that applies, asserts server-side, requires an empty second plan, destroys on every exit and lists leftovers by prefix `tfmod-serverless-it-<CI_PIPELINE_ID or epoch>`. `mise run test-integration` and the CI job `test:integration:scaleway` run it; the job never runs unless `SCW_ACCESS_KEY`, `SCW_SECRET_KEY` and `SCW_DEFAULT_PROJECT_ID` are set.
+`tests/integration/` SHALL hold a runnable root fixture (with `providers.tf`) and `run.sh` that applies, asserts server-side, requires an empty second plan, destroys on every exit and lists leftovers by prefix `tfmod-serverless-it-<GitHub run ID or epoch>`. `mise run test-integration` and the `integration` GitHub workflow run it (never on pull requests); the workflow runs no test unless `SCW_ACCESS_KEY`, `SCW_SECRET_KEY` and `SCW_DEFAULT_PROJECT_ID` are set.
 
 #### Scenario: Least-privilege keys absent
 - **WHEN** `SCW_ACCESS_KEY_LEAST` or `SCW_SECRET_KEY_LEAST` is unset
 - **THEN** the least run prints `SKIPPED` and the task still succeeds on the owner run
 
 #### Scenario: CI without credentials
-- **WHEN** the protected CI variables are not set
-- **THEN** `test:integration:scaleway` does not run
+- **WHEN** the secrets of the `scaleway-sandbox` environment are not set
+- **THEN** the `integration` workflow prints `SKIPPED` and runs no test
 
 #### Scenario: Failure mid-run
 - **WHEN** an assertion fails after the apply
@@ -219,11 +219,11 @@ The README SHALL contain a compatibility table naming, for the integration fixtu
 - **THEN** the release is not made until Phase C results are recorded
 
 ### Requirement: CI validation and security jobs
-GitLab and GitHub CI SHALL validate every `examples/*` directory (`validate:examples`) and scan the repository with trivy (`security:trivy`: `trivy config` with `.trivyignore.yaml` and `trivy fs`), the trivy version being pinned exactly in `mise.toml` and equal to the CI image tag; the jobs SHALL be listed in the release `needs`, and every finding SHALL be fixed or justified in `.trivyignore.yaml` with a reason.
+GitHub CI SHALL validate every `examples/*` directory (`validate-examples`) and scan the repository with trivy (`security-trivy`: `trivy config` with `.trivyignore.yaml` and `trivy fs`), the trivy version being pinned exactly in `mise.toml` and equal to the workflow pin; the jobs SHALL be listed in the release `needs`, and every finding SHALL be fixed or justified in `.trivyignore.yaml` with a reason.
 
 #### Scenario: Example broken
 - **WHEN** an example fails `tofu validate`
-- **THEN** `validate:examples` fails and the release is blocked
+- **THEN** `validate-examples` fails and the release is blocked
 
 #### Scenario: Finding without reason
 - **WHEN** a finding is added to `.trivyignore.yaml` without a justification
