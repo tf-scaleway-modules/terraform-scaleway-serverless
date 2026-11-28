@@ -25,8 +25,8 @@ Requirements: OpenTofu or Terraform `>= 1.11.0`, provider `scaleway/scaleway ~> 
 
 ```hcl
 module "serverless" {
-  source = "git::https://github.com/tf-scaleway-modules/terraform-scaleway-serverless.git?ref=v1.0.0"
-
+  source  = "tf-scaleway-modules/serverless/scaleway"
+  version = "~> 1.0"
   name = "my-app"
 
   containers = {
