@@ -1,93 +1,165 @@
-# Scaleway Serverless
+# Scaleway Serverless Terraform Module
 
-A Terraform module for creating and managing Scaleway Serverless Containers, Functions and Jobs
+[![Apache 2.0][apache-shield]][apache]
+[![Scaleway Provider][scaleway-badge]][scaleway-url]
 
-## Getting started
+OpenTofu/Terraform module for **Scaleway Serverless**: Containers, Functions and Jobs in one small module. Every group is a map that defaults to empty, so you create only what you ask for. Defaults are private: authenticated endpoints, HTTPS only, sandbox v2, no internet endpoint unless you opt in.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Features
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- **Containers**: namespace (created only when needed), containers, custom domains, cron/SQS/NATS triggers.
+- **Functions**: namespace (created only when needed), functions deployed from a zip, custom domains, crons, SQS/NATS triggers.
+- **Jobs**: job definitions with an inline cron, Secret Manager references (the value never reaches the state) and job triggers.
+- **Secure by default**: `privacy = "private"`, HTTPS only, sandbox `v2`, `public_endpoint = false`; public exposure raises a plan-time warning.
+- **No deprecated provider surface**: no container/function tokens, `container_cron`, `registry_image`, `health_check`, or job `command`.
 
-## Add your files
+## Quick Start
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Requirements: OpenTofu or Terraform `>= 1.11.0`, provider `scaleway/scaleway ~> 2.93` (the floor is set by `scaleway_job_trigger`, new in 2.93.0), Scaleway credentials in the provider configuration of the caller (the module never configures a provider).
 
+```hcl
+module "serverless" {
+  source = "git::https://gitlab.com/leminnov/terraform/modules/scaleway-serverless.git?ref=v1.0.0"
+
+  name = "my-app"
+
+  containers = {
+    app = {
+      image           = "docker.io/nginxinc/nginx-unprivileged@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6"
+      port            = 8080
+      public_endpoint = true # reachable from the internet, still needs an IAM token (privacy = "private")
+    }
+  }
+
+  functions = {
+    api = {
+      runtime  = "python313"
+      handler  = "handler.handle"
+      zip_file = "function.zip"
+    }
+  }
+
+  jobs = {
+    etl = {
+      image_uri = "docker.io/library/alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+      cron      = { schedule = "0 2 * * *", timezone = "Europe/Paris" }
+      secret_references = [
+        { secret_id = "11111111-1111-1111-1111-111111111111", environment = "DB_PASSWORD" },
+      ]
+    }
+  }
+}
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/leminnov/terraform/modules/scaleway-serverless.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+Pin every `image` and `image_uri` by digest (`name@sha256:...`): a tag can change under you. See `examples/minimal` and `examples/complete`.
 
-* [Set up project integrations](https://gitlab.com/leminnov/terraform/modules/scaleway-serverless/-/settings/integrations)
+### Calling a private container or function
 
-## Collaborate with your team
+`privacy = "private"` requires an IAM token: create an IAM application with the `ContainersPrivateAccess` / `FunctionsPrivateAccess` permission sets and call the endpoint with `X-Auth-Token: <secret key>`. The module creates no IAM objects.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Private network
 
-## Test and Deploy
+A container or function takes `private_network_id` as a regional ID (`fr-par/<uuid>`, what `scaleway_vpc_private_network.id` returns); a bare UUID is rejected because it would not match what the provider reads back. A container on a private network gets a private endpoint; without `public_endpoint = true` it has no internet endpoint, and a container with neither is rejected.
 
-Use the built-in continuous integration in GitLab.
+## Secure defaults and what lands in state
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+| Item | State | Why |
+|------|-------|-----|
+| `container_secret_environment_variables`, `function_secret_environment_variables` | Yes (sensitive) | The provider has no write-only argument for them: nothing named `WriteOnly` in `internal/services/container`, `function` or `jobs` at provider v2.93.0 |
+| `container_trigger_credentials` | Yes (sensitive) | Same |
+| Job `secret_references` | IDs only | The value stays in Secret Manager |
+| `environment_variables` | Yes (plain text) | Never put a secret there; the `secret_like_environment_variables` check warns |
 
-***
+These are `DEVIATION(terraform-security)`, documented in [SECURITY.md](SECURITY.md). Encrypt and restrict the state backend, and prefer Secret Manager for jobs.
 
-# Editing this README
+## Known limitations (v1.0.0)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+- SQS/NATS container triggers and real custom domains are covered by unit tests only: they need Messaging and Queuing credentials and an owned DNS zone (see [TESTING.md](TESTING.md)).
+- One namespace per product, named `name`; an existing namespace cannot be reused.
+- `memory_limit_mb` and `cpu_limit` must be a valid Scaleway pair (see the Scaleway documentation); the API validates it.
 
-## Suggestions for a good README
+## Testing and compatibility
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+[TESTING.md](TESTING.md) describes the unit suite (`tofu test`, mock provider) and the integration suite (`mise run test-integration`, a real Scaleway project). What was applied for the latest release:
 
-## Name
-Choose a self-explaining name for your project.
+| Check | Provider | OpenTofu | Terraform | Applied or validated | Date | Result |
+|-------|----------|----------|-----------|----------------------|------|--------|
+| `tests/integration` (owner) | 2.93.0 | 1.13.10 | n/a | applied, empty second plan, destroyed | 2026-11-28 | pass |
+| `examples/minimal` | 2.93.0 | 1.13.10 | 1.17.2 | validated | 2026-11-28 | pass |
+| `examples/complete` | 2.93.0 | 1.13.10 | 1.17.2 (validated) | applied, empty second plan, destroyed (OpenTofu) | 2026-11-28 | pass |
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+<!-- BEGIN_TF_DOCS -->
+## Requirements
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+| Name | Version |
+|------|---------|
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
+| <a name="requirement_scaleway"></a> [scaleway](#requirement\_scaleway) | ~> 2.93 |
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## Providers
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+| Name | Version |
+|------|---------|
+| <a name="provider_scaleway"></a> [scaleway](#provider\_scaleway) | ~> 2.93 |
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Modules
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+No modules.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Resources
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+| Name | Type |
+|------|------|
+| [scaleway_container.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/container) | resource |
+| [scaleway_container_domain.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/container_domain) | resource |
+| [scaleway_container_namespace.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/container_namespace) | resource |
+| [scaleway_container_trigger.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/container_trigger) | resource |
+| [scaleway_function.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/function) | resource |
+| [scaleway_function_cron.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/function_cron) | resource |
+| [scaleway_function_domain.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/function_domain) | resource |
+| [scaleway_function_namespace.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/function_namespace) | resource |
+| [scaleway_function_trigger.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/function_trigger) | resource |
+| [scaleway_job_definition.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/job_definition) | resource |
+| [scaleway_job_trigger.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/job_trigger) | resource |
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Inputs
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+| <a name="input_container_secret_environment_variables"></a> [container\_secret\_environment\_variables](#input\_container\_secret\_environment\_variables) | Secret environment variables of containers, keyed like `containers`, then by variable name. Sensitive.<br/>DEVIATION(terraform-security): the provider has no write-only argument for them (none in internal/services/container at v2.93.0), so the values land in the state: encrypt the state backend, supply them through TF\_VAR\_* or a vault, and prefer reading a secret at runtime from Secret Manager. | `map(map(string))` | `{}` | no |
+| <a name="input_container_trigger_credentials"></a> [container\_trigger\_credentials](#input\_container\_trigger\_credentials) | Credentials of the SQS and NATS container triggers, keyed like `container_triggers`: `sqs_access_key` and `sqs_secret_key` for an `sqs` trigger, `nats_credentials` (content of the credentials file) for a `nats` trigger. Sensitive.<br/>DEVIATION(terraform-security): the provider has no write-only argument for them (none in internal/services/container at v2.93.0), so they land in the state; use a dedicated least-privilege Messaging and Queuing credential per trigger and rotate it. | <pre>map(object({<br/>    sqs_access_key   = optional(string)<br/>    sqs_secret_key   = optional(string)<br/>    nats_credentials = optional(string)<br/>  }))</pre> | `{}` | no |
+| <a name="input_container_triggers"></a> [container\_triggers](#input\_container\_triggers) | Container triggers, keyed by trigger name. `container` is a key of `containers`; `destination` is the HTTP call (`http_path` starting with `/`, `http_method` get, post, put, patch or delete). Exactly one source: `cron` (five-field `schedule`, `timezone`, optional `body` and `headers`), `sqs` or `nats`.<br/>SQS and NATS credentials come from `container_trigger_credentials` under the same key. | <pre>map(object({<br/>    container   = string<br/>    description = optional(string)<br/>    tags        = optional(list(string), [])<br/>    destination = object({<br/>      http_path   = string<br/>      http_method = string<br/>    })<br/>    cron = optional(object({<br/>      schedule = string<br/>      timezone = string<br/>      body     = optional(string)<br/>      headers  = optional(map(string))<br/>    }))<br/>    sqs = optional(object({<br/>      endpoint   = string<br/>      queue_url  = string<br/>      project_id = optional(string)<br/>      region     = optional(string)<br/>    }))<br/>    nats = optional(object({<br/>      subject     = string<br/>      server_urls = list(string)<br/>      project_id  = optional(string)<br/>      region      = optional(string)<br/>    }))<br/>  }))</pre> | `{}` | no |
+| <a name="input_containers"></a> [containers](#input\_containers) | Serverless Containers, keyed by container name. Created in a namespace named `name`, which exists only when this map is not empty.<br/>`image` is required; pin it by digest (`name@sha256:...`). `privacy` is `private` (IAM token required) or `public`.<br/>A container is reachable only through `public_endpoint = true` (internet, still token-protected when private) and/or `private_network_id` (regional ID `fr-par/<uuid>`, private endpoint); one of them is required.<br/>`memory_limit_mb` and `cpu_limit` (mvCPU) must be a valid Scaleway pair. `liveness_probe` and `startup_probe` take exactly one of `tcp = true` or `http_path`, plus `failure_threshold` (3), `interval` (`10s`) and `timeout` (`5s`). `scaling_option` takes at most one threshold. `domains` binds custom hostnames (CNAME to the endpoint is yours).<br/>`null` means the provider default. See the README for every attribute. | <pre>map(object({<br/>    image                  = string<br/>    description            = optional(string)<br/>    tags                   = optional(list(string), [])<br/>    port                   = optional(number)<br/>    cpu_limit              = optional(number)<br/>    memory_limit_mb        = optional(number)<br/>    min_scale              = optional(number)<br/>    max_scale              = optional(number)<br/>    timeout                = optional(number)<br/>    privacy                = optional(string, "private")<br/>    protocol               = optional(string, "http1")<br/>    https_connections_only = optional(bool, true)<br/>    sandbox                = optional(string, "v2")<br/>    private_network_id     = optional(string)<br/>    # DEVIATION(terraform-variables): `public_endpoint` is not prefixed enable_/is_ so it keeps the<br/>    # family name of scaleway-rdb (cross-module convention C2).<br/>    public_endpoint       = optional(bool, false)<br/>    command               = optional(list(string), [])<br/>    args                  = optional(list(string), [])<br/>    environment_variables = optional(map(string), {})<br/>    registry_sha256       = optional(string)<br/>    liveness_probe = optional(object({<br/>      tcp               = optional(bool, false)<br/>      http_path         = optional(string)<br/>      failure_threshold = optional(number, 3)<br/>      interval          = optional(string, "10s")<br/>      timeout           = optional(string, "5s")<br/>    }))<br/>    startup_probe = optional(object({<br/>      tcp               = optional(bool, false)<br/>      http_path         = optional(string)<br/>      failure_threshold = optional(number, 3)<br/>      interval          = optional(string, "10s")<br/>      timeout           = optional(string, "5s")<br/>    }))<br/>    scaling_option = optional(object({<br/>      concurrent_requests_threshold = optional(number)<br/>      cpu_usage_threshold           = optional(number)<br/>      memory_usage_threshold        = optional(number)<br/>    }))<br/>    domains = optional(list(string), [])<br/>  }))</pre> | `{}` | no |
+| <a name="input_function_crons"></a> [function\_crons](#input\_function\_crons) | Cron triggers of functions, keyed by cron name. `function` is a key of `functions`, `schedule` has five fields, `args` is a JSON string passed to the function (default `{}`). | <pre>map(object({<br/>    function = string<br/>    schedule = string<br/>    args     = optional(string, "{}")<br/>  }))</pre> | `{}` | no |
+| <a name="input_function_secret_environment_variables"></a> [function\_secret\_environment\_variables](#input\_function\_secret\_environment\_variables) | Secret environment variables of functions, keyed like `functions`, then by variable name. Sensitive.<br/>DEVIATION(terraform-security): the provider has no write-only argument for them (none in internal/services/function at v2.93.0), so the values land in the state: encrypt the state backend and supply them through TF\_VAR\_* or a vault. | `map(map(string))` | `{}` | no |
+| <a name="input_function_triggers"></a> [function\_triggers](#input\_function\_triggers) | Messaging triggers of functions, keyed by trigger name. `function` is a key of `functions`. Exactly one source: `sqs` (`queue`) or `nats` (`account_id`, `subject`); both take an optional `project_id` and `region`. Neither carries a credential. | <pre>map(object({<br/>    function    = string<br/>    description = optional(string)<br/>    sqs = optional(object({<br/>      queue      = string<br/>      project_id = optional(string)<br/>      region     = optional(string)<br/>    }))<br/>    nats = optional(object({<br/>      account_id = string<br/>      subject    = string<br/>      project_id = optional(string)<br/>      region     = optional(string)<br/>    }))<br/>  }))</pre> | `{}` | no |
+| <a name="input_functions"></a> [functions](#input\_functions) | Serverless Functions, keyed by function name, deployed from a zip. Created in a namespace named `name`, which exists only when this map is not empty.<br/>`runtime` (for example `python313`, see `scw function runtime list`), `handler` and `zip_file` are required; `zip_hash` defaults to the SHA-256 of `zip_file`, so a new zip redeploys. `privacy` is `private` (IAM token required) or `public`; `http_option` is `redirected` (HTTP to HTTPS) or `enabled`. `private_network_id` is a regional ID `fr-par/<uuid>`. `memory_limit_mb` is in MB, `timeout` in seconds. `domains` binds custom hostnames.<br/>`null` means the provider default. | <pre>map(object({<br/>    runtime               = string<br/>    handler               = string<br/>    zip_file              = string<br/>    zip_hash              = optional(string)<br/>    description           = optional(string)<br/>    tags                  = optional(list(string), [])<br/>    privacy               = optional(string, "private")<br/>    min_scale             = optional(number)<br/>    max_scale             = optional(number)<br/>    memory_limit_mb       = optional(number)<br/>    timeout               = optional(number)<br/>    http_option           = optional(string, "redirected")<br/>    sandbox               = optional(string, "v2")<br/>    private_network_id    = optional(string)<br/>    environment_variables = optional(map(string), {})<br/>    domains               = optional(list(string), [])<br/>  }))</pre> | `{}` | no |
+| <a name="input_job_triggers"></a> [job\_triggers](#input\_job\_triggers) | Cron triggers of job definitions, keyed by trigger name. `job` is a key of `jobs`, `schedule` has five fields, `timezone` is a tz database name; `startup_command` and `args` override the job's for this trigger. | <pre>map(object({<br/>    job             = string<br/>    schedule        = string<br/>    timezone        = string<br/>    startup_command = optional(list(string), [])<br/>    args            = optional(list(string), [])<br/>  }))</pre> | `{}` | no |
+| <a name="input_jobs"></a> [jobs](#input\_jobs) | Serverless Job definitions, keyed by job name; no namespace is needed. `image_uri` is required; pin it by digest (`name@sha256:...`).<br/>`cpu_limit` (mvCPU), `memory_limit_mb` and `local_storage_capacity` (MiB) must be a valid Scaleway combination. `timeout` is a Go duration (`2h30m`). `cron` runs the job on one schedule; use `job_triggers` for more.<br/>`secret_references` mounts Secret Manager secrets (`secret_id` as UUID or `<region>/<uuid>`, `secret_version`, and exactly one of an absolute `file` or an `environment` variable name): the value never reaches the state. `environment_variables` are plain text, never put a secret there. | <pre>map(object({<br/>    image_uri              = string<br/>    description            = optional(string)<br/>    cpu_limit              = optional(number, 140)<br/>    memory_limit_mb        = optional(number, 256)<br/>    local_storage_capacity = optional(number, 5120)<br/>    startup_command        = optional(list(string), [])<br/>    args                   = optional(list(string), [])<br/>    timeout                = optional(string)<br/>    environment_variables  = optional(map(string), {})<br/>    cron = optional(object({<br/>      schedule = string<br/>      timezone = string<br/>    }))<br/>    secret_references = optional(list(object({<br/>      secret_id      = string<br/>      secret_version = optional(string, "latest")<br/>      file           = optional(string)<br/>      environment    = optional(string)<br/>    })), [])<br/>  }))</pre> | `{}` | no |
+| <a name="input_name"></a> [name](#input\_name) | Name of the Containers and Functions namespaces the module creates (each only when its product has resources). Lowercase letters, digits and hyphens, starting with a letter, 1 to 63 characters. | `string` | n/a | yes |
+| <a name="input_project_id"></a> [project\_id](#input\_project\_id) | Scaleway Project ID (UUID) in which everything is created. `null` uses the default project of the provider configuration; the project actually used is exposed by the `project_id` output. | `string` | `null` | no |
+| <a name="input_region"></a> [region](#input\_region) | Region of every resource: `fr-par`, `nl-ams` or `pl-waw`, the regions where Serverless Containers, Functions and Jobs are all offered (`it-mil` has Containers only and is not accepted). `null` uses the default region of the provider configuration. | `string` | `null` | no |
+| <a name="input_tags"></a> [tags](#input\_tags) | Tags of the namespaces, as `key=value` strings. | `list(string)` | `[]` | no |
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## Outputs
 
-## License
-For open source projects, say how it is licensed.
+| Name | Description |
+|------|-------------|
+| <a name="output_container_domains"></a> [container\_domains](#output\_container\_domains) | Custom domains of containers by `<container>/<hostname>`: id and hostname. |
+| <a name="output_container_namespace_id"></a> [container\_namespace\_id](#output\_container\_namespace\_id) | ID of the Containers namespace, or null when no container is requested. |
+| <a name="output_container_triggers"></a> [container\_triggers](#output\_container\_triggers) | Container triggers by key: id. |
+| <a name="output_containers"></a> [containers](#output\_containers) | Containers by key: id, name, region, status, and the public endpoint (null unless `public_endpoint = true`) and the private endpoint (null without a private network). |
+| <a name="output_function_crons"></a> [function\_crons](#output\_function\_crons) | Function crons by key: id. |
+| <a name="output_function_domains"></a> [function\_domains](#output\_function\_domains) | Custom domains of functions by `<function>/<hostname>`: id and hostname. |
+| <a name="output_function_namespace_id"></a> [function\_namespace\_id](#output\_function\_namespace\_id) | ID of the Functions namespace, or null when no function is requested. |
+| <a name="output_function_triggers"></a> [function\_triggers](#output\_function\_triggers) | Function triggers by key: id. |
+| <a name="output_functions"></a> [functions](#output\_functions) | Functions by key: id, name, region and the native domain name. |
+| <a name="output_job_triggers"></a> [job\_triggers](#output\_job\_triggers) | Job triggers by key: id. |
+| <a name="output_jobs"></a> [jobs](#output\_jobs) | Job definitions by key: id, name and region. |
+| <a name="output_project_id"></a> [project\_id](#output\_project\_id) | Project in which the resources were created (the project\_id input, or the provider default when null). |
+<!-- END_TF_DOCS -->
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+[apache-shield]: https://img.shields.io/badge/License-Apache%202.0-blue.svg
+[apache]: https://opensource.org/licenses/Apache-2.0
+[scaleway-badge]: https://img.shields.io/badge/Scaleway%20Provider-%7E%3E%202.93-blueviolet
+[scaleway-url]: https://registry.terraform.io/providers/scaleway/scaleway/latest
