@@ -8,8 +8,6 @@
 [![OpenTofu | Terraform >= 1.11][terraform-badge]][terraform-url]
 [![Scaleway provider ~> 2.93][scaleway-badge]][scaleway-url]
 [![Latest release][release-badge]][release-url]
-[![Pipeline status][pipeline-badge]][pipeline-url]
-[![GitHub mirror][github-badge]][github-url]
 
 OpenTofu/Terraform module for **Scaleway Serverless**: Containers, Functions and Jobs in one small module. Every group is a map that defaults to empty, so you create only what you ask for. Defaults are private: authenticated endpoints, HTTPS only, sandbox v2, no internet endpoint unless you opt in.
 
@@ -27,7 +25,7 @@ Requirements: OpenTofu or Terraform `>= 1.11.0`, provider `scaleway/scaleway ~> 
 
 ```hcl
 module "serverless" {
-  source = "git::https://gitlab.com/leminnov/terraform/modules/scaleway-serverless.git?ref=v1.0.0"
+  source = "git::https://github.com/tf-scaleway-modules/terraform-scaleway-serverless.git?ref=v1.0.0"
 
   name = "my-app"
 
@@ -183,9 +181,5 @@ This module is provided "as is" without warranty of any kind. Always test in non
 [terraform-url]: https://opentofu.org
 [scaleway-badge]: https://img.shields.io/badge/Scaleway%20provider-~%3E%202.93-4F0599
 [scaleway-url]: https://registry.terraform.io/providers/scaleway/scaleway/latest
-[release-badge]: https://img.shields.io/gitlab/v/release/leminnov/terraform/modules/scaleway-serverless?sort=semver&logo=gitlab
-[release-url]: https://gitlab.com/leminnov/terraform/modules/scaleway-serverless/-/releases
-[pipeline-badge]: https://gitlab.com/leminnov/terraform/modules/scaleway-serverless/badges/main/pipeline.svg
-[pipeline-url]: https://gitlab.com/leminnov/terraform/modules/scaleway-serverless/-/pipelines?ref=main
-[github-badge]: https://img.shields.io/badge/GitHub-mirror-181717?logo=github
-[github-url]: https://github.com/tf-scaleway-modules/terraform-scaleway-serverless
+[release-badge]: https://img.shields.io/github/v/release/tf-scaleway-modules/terraform-scaleway-serverless?sort=semver&logo=github
+[release-url]: https://github.com/tf-scaleway-modules/terraform-scaleway-serverless/releases
