@@ -1,7 +1,15 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tf-scaleway-modules/.github/main/profile/assets/modules/tf-scaleway-serverless-logo.png" alt="TF Scaleway Serverless" width="600">
+</p>
+
 # Scaleway Serverless Terraform Module
 
-[![Apache 2.0][apache-shield]][apache]
-[![Scaleway Provider][scaleway-badge]][scaleway-url]
+[![License: Apache 2.0][apache-shield]][apache]
+[![OpenTofu | Terraform >= 1.11][terraform-badge]][terraform-url]
+[![Scaleway provider ~> 2.93][scaleway-badge]][scaleway-url]
+[![Latest release][release-badge]][release-url]
+[![Pipeline status][pipeline-badge]][pipeline-url]
+[![GitHub mirror][github-badge]][github-url]
 
 OpenTofu/Terraform module for **Scaleway Serverless**: Containers, Functions and Jobs in one small module. Every group is a map that defaults to empty, so you create only what you ask for. Defaults are private: authenticated endpoints, HTTPS only, sandbox v2, no internet endpoint unless you opt in.
 
@@ -169,7 +177,15 @@ Copyright 2026 - This module is independently maintained and not affiliated with
 
 This module is provided "as is" without warranty of any kind. Always test in non-production environments first.
 
-[apache-shield]: https://img.shields.io/badge/License-Apache%202.0-blue.svg
+[apache-shield]: https://img.shields.io/badge/License-Apache%202.0-blue
 [apache]: https://opensource.org/licenses/Apache-2.0
-[scaleway-badge]: https://img.shields.io/badge/Scaleway%20Provider-%7E%3E%202.93-blueviolet
+[terraform-badge]: https://img.shields.io/badge/OpenTofu%20%7C%20Terraform-%E2%89%A5%201.11-7B42BC
+[terraform-url]: https://opentofu.org
+[scaleway-badge]: https://img.shields.io/badge/Scaleway%20provider-~%3E%202.93-4F0599
 [scaleway-url]: https://registry.terraform.io/providers/scaleway/scaleway/latest
+[release-badge]: https://img.shields.io/gitlab/v/release/leminnov/terraform/modules/scaleway-serverless?sort=semver&logo=gitlab
+[release-url]: https://gitlab.com/leminnov/terraform/modules/scaleway-serverless/-/releases
+[pipeline-badge]: https://gitlab.com/leminnov/terraform/modules/scaleway-serverless/badges/main/pipeline.svg
+[pipeline-url]: https://gitlab.com/leminnov/terraform/modules/scaleway-serverless/-/pipelines?ref=main
+[github-badge]: https://img.shields.io/badge/GitHub-mirror-181717?logo=github
+[github-url]: https://github.com/tf-scaleway-modules/terraform-scaleway-serverless
