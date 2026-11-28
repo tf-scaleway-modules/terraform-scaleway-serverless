@@ -159,6 +159,16 @@ No modules.
 | <a name="output_project_id"></a> [project\_id](#output\_project\_id) | Project in which the resources were created (the project\_id input, or the provider default when null). |
 <!-- END_TF_DOCS -->
 
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
+
+Copyright 2026 - This module is independently maintained and not affiliated with Scaleway.
+
+## Disclaimer
+
+This module is provided "as is" without warranty of any kind. Always test in non-production environments first.
+
 [apache-shield]: https://img.shields.io/badge/License-Apache%202.0-blue.svg
 [apache]: https://opensource.org/licenses/Apache-2.0
 [scaleway-badge]: https://img.shields.io/badge/Scaleway%20Provider-%7E%3E%202.93-blueviolet
