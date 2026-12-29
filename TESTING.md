@@ -44,7 +44,7 @@ Cost and duration: about 10 to 20 minutes and under €0.10 (scale-to-zero workl
 
 ### Sandbox variables
 
-`SCW_ACCESS_KEY`, `SCW_SECRET_KEY` and `SCW_DEFAULT_PROJECT_ID` (and optionally `SCW_ACCESS_KEY_LEAST`, `SCW_SECRET_KEY_LEAST`) are **secrets of the GitHub environment `scaleway-sandbox`**, created by a maintainer. The environment is restricted to the `main` branch and `v*` tags, so a pull request or any other ref never receives them; only the integration job of `.github/workflows/integration.yml` declares it. The workflow never runs on pull requests; without the secrets it prints `SKIPPED` and succeeds. It runs on release tags, on pushes to `main` that change `*.tf` or `tests/**`, weekly (Monday 03:41 UTC) and on manual dispatch, one run at a time (`concurrency: scaleway-sandbox`), with a 45-minute timeout.
+`SCW_ACCESS_KEY`, `SCW_SECRET_KEY` and `SCW_DEFAULT_PROJECT_ID` (and optionally `SCW_ACCESS_KEY_LEAST`, `SCW_SECRET_KEY_LEAST`) are **secrets of the GitHub environment `scaleway-sandbox`**, created by a maintainer. The environment is restricted to the `main` branch and `v*` tags, so a pull request or any other ref never receives them; only the integration job of `.github/workflows/integration.yml` declares it. The workflow never runs on pull requests; without the secrets it shows the test job as skipped, with a `SKIPPED` warning. It runs on release tags, on pushes to `main` that change `*.tf` or `tests/**`, weekly (Monday 03:41 UTC) and on manual dispatch, one run at a time (`concurrency: scaleway-sandbox`), with a 45-minute timeout.
 
 ### Running locally
 
