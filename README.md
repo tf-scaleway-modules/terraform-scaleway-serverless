@@ -98,14 +98,14 @@ These are `DEVIATION(terraform-security)`, documented in [SECURITY.md](SECURITY.
 ## Requirements
 
 | Name | Version |
-|------|---------|
+| ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
 | <a name="requirement_scaleway"></a> [scaleway](#requirement\_scaleway) | ~> 2.93 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
+| ---- | ------- |
 | <a name="provider_scaleway"></a> [scaleway](#provider\_scaleway) | ~> 2.93 |
 
 ## Modules
@@ -115,7 +115,7 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [scaleway_container.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/container) | resource |
 | [scaleway_container_domain.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/container_domain) | resource |
 | [scaleway_container_namespace.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/container_namespace) | resource |
@@ -131,7 +131,7 @@ No modules.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_container_secret_environment_variables"></a> [container\_secret\_environment\_variables](#input\_container\_secret\_environment\_variables) | Secret environment variables of containers, keyed like `containers`, then by variable name. Sensitive.<br/>DEVIATION(terraform-security): the provider has no write-only argument for them (none in internal/services/container at v2.93.0), so the values land in the state: encrypt the state backend, supply them through TF\_VAR\_* or a vault, and prefer reading a secret at runtime from Secret Manager. | `map(map(string))` | `{}` | no |
 | <a name="input_container_trigger_credentials"></a> [container\_trigger\_credentials](#input\_container\_trigger\_credentials) | Credentials of the SQS and NATS container triggers, keyed like `container_triggers`: `sqs_access_key` and `sqs_secret_key` for an `sqs` trigger, `nats_credentials` (content of the credentials file) for a `nats` trigger. Sensitive.<br/>DEVIATION(terraform-security): the provider has no write-only argument for them (none in internal/services/container at v2.93.0), so they land in the state; use a dedicated least-privilege Messaging and Queuing credential per trigger and rotate it. | <pre>map(object({<br/>    sqs_access_key   = optional(string)<br/>    sqs_secret_key   = optional(string)<br/>    nats_credentials = optional(string)<br/>  }))</pre> | `{}` | no |
 | <a name="input_container_triggers"></a> [container\_triggers](#input\_container\_triggers) | Container triggers, keyed by trigger name. `container` is a key of `containers`; `destination` is the HTTP call (`http_path` starting with `/`, `http_method` get, post, put, patch or delete). Exactly one source: `cron` (five-field `schedule`, `timezone`, optional `body` and `headers`), `sqs` or `nats`.<br/>SQS and NATS credentials come from `container_trigger_credentials` under the same key. | <pre>map(object({<br/>    container   = string<br/>    description = optional(string)<br/>    tags        = optional(list(string), [])<br/>    destination = object({<br/>      http_path   = string<br/>      http_method = string<br/>    })<br/>    cron = optional(object({<br/>      schedule = string<br/>      timezone = string<br/>      body     = optional(string)<br/>      headers  = optional(map(string))<br/>    }))<br/>    sqs = optional(object({<br/>      endpoint   = string<br/>      queue_url  = string<br/>      project_id = optional(string)<br/>      region     = optional(string)<br/>    }))<br/>    nats = optional(object({<br/>      subject     = string<br/>      server_urls = list(string)<br/>      project_id  = optional(string)<br/>      region      = optional(string)<br/>    }))<br/>  }))</pre> | `{}` | no |
@@ -150,7 +150,7 @@ No modules.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_container_domains"></a> [container\_domains](#output\_container\_domains) | Custom domains of containers by `<container>/<hostname>`: id and hostname. |
 | <a name="output_container_namespace_id"></a> [container\_namespace\_id](#output\_container\_namespace\_id) | ID of the Containers namespace, or null when no container is requested. |
 | <a name="output_container_triggers"></a> [container\_triggers](#output\_container\_triggers) | Container triggers by key: id. |
